@@ -7,7 +7,7 @@ This repository contains the source of the read-only Signetex [Model Context Pro
 | | |
 | --- | --- |
 | **MCP endpoint** | `https://mcp.signetex.ch/mcp` (Streamable HTTP) |
-| **Current version** | 1.7.41 |
+| **Current version** | 1.7.58 |
 | **Authentication** | none |
 | **Access** | read-only |
 | **Website and register** | <https://signetex.ch> |
@@ -156,12 +156,12 @@ The definitions are published on the [method page](https://signetex.ch/en/method
 
 | File | Role |
 | --- | --- |
-| `worker.js` | Cloudflare Worker source, version 1.7.41, matching the live server |
+| `worker.js` | Cloudflare Worker source, version 1.7.58, matching the live server |
 | `wrangler.toml` | Binding layout for the live Worker (account identifiers omitted) |
 | `server.json` | Official MCP Registry metadata for `ch.signetex/register` |
 | `glama.json` | Maintainer declaration for Glama |
 
-The Worker reports version `1.7.41` in `serverInfo`. This repository does not change the live Worker.
+The Worker reports version `1.7.58` in `serverInfo`. This repository does not change the live Worker.
 
 ## Terms
 

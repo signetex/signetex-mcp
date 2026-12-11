@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "ch.signetex/register",
   "title": "Signetex",
-  "description": "Public register of claims and forecasts with E0-E4 evidence grades and outcomes; no verdicts.",
-  "version": "1.7.41",
+  "description": "Claims register: AI, human impact, politics-economy, corporate promises. E0-E4 grades, no verdicts.",
+  "version": "1.7.58",
   "websiteUrl": "https://signetex.ch",
   "icons": [
     {

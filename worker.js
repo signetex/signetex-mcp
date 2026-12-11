@@ -8,7 +8,7 @@
  */
 const SITE = "https://signetex.ch";
 // DATA_REV only changes the cache key of the three index files so a new data release is read at once.
-const DATA_REV = "2026-11-23ev9";
+const DATA_REV = "2026-12-06x1";
 const INDEX_URL = `${SITE}/data/index.json?rev=${DATA_REV}`;
 const MCP_INDEX_URL = `${SITE}/data/mcp/index.json?rev=${DATA_REV}`;
 const DASHBOARD_URL = `${SITE}/data/dashboard.json?rev=${DATA_REV}`;
@@ -19,7 +19,7 @@ const MCP_ENTRY_URL = (id) => `${SITE}/data/mcp/entries/${encodeURIComponent(id)
 const ENTRY_PAGE = (id) => `${SITE}/en/entry/${encodeURIComponent(id)}.html`;
 
 const SERVER_NAME = "signetex";
-const SERVER_VERSION = "1.7.41";
+const SERVER_VERSION = "1.7.58";
 const MISSION =
   "Signetex is the most reliable public record of what was claimed and what became of it. We record who said what, when and where, verbatim and with sources, and check it later against a criterion fixed in advance. History captured after its outcome was known is marked criterion_timing: retrospective (criterion applied retrospectively, not pre-registered) and is excluded from every hit rate. We do not decide what is true; we show the evidence, the evidence grade (E0–E4) and the outcome. Independent, timestamped, open to humans and machines.";
 const TERMS_URL = `${SITE}/en/terms.html`;
@@ -31,7 +31,7 @@ const TERMS = {
   disclaimer: "Not investment advice. A register of publicly made statements, collected information, provided without warranty.",
 };
 const SERVER_INSTRUCTIONS =
-  `${MISSION} Query the register with search_claims, get_entry, due_forecasts, list_due, track_record, compare_forecasts, register_stats, evidence_grades and latest_proof. Public pages and MCP-only verified entries are included; internal (paywalled) entries and the speculative Futures essays are not. Signetex grades evidence and issues no true/false verdicts. Do not treat a grade as a verdict. Always cite the canonical entry URL returned with each result. Each full entry has quote_type: verbatim_text (wording as published) or table_row (a row copied from a published table such as FOMC SEP Table 1; data, not a spoken statement), with quote_note. Terms: quote with attribution \"Source: Signetex, signetex.ch, <entry ID>\". Individual entries are CC BY-NC 4.0. Individual queries are free within rate limits, but the database as a whole (collection, selection, structure, history, bulk JSON and aggregate MCP output) is not licensed under Creative Commons; systematic extraction, bulk copying, mirroring or substantial reuse requires a written licence from Signetex / Hotel Phoenix AG for any purpose, including non-commercial use, AI training or building another database. (${TERMS_URL}). Not investment advice; no warranty.`;
+  `${MISSION} HOW TO USE: start with search_claims and a real query, for example {"query": "inflation", "area": "politics-economy"} or {"query": "AGI timeline"}; then call get_entry with an ID from the results (for example SGX-PE-000056) for the full record with sources, grade rationale and history. Valid area values: machine-intelligence (IDs SGX-AI-), human-impact (SGX-HU-), politics-economy (SGX-PE-), corporate-promises (SGX-CO-). Tools: search_claims (find entries by keywords and filters; all kinds), get_entry (one entry by ID), compare_forecasts (forecasts only, on one topic, grouped by source), due_forecasts (still-open forecasts due soon or overdue, relative to today: within_days), list_due (forecasts due inside an absolute from/to date window, open or closed), track_record (closed-forecast record of one speaker or institution), register_stats (current counts, grades, outcomes), evidence_grades (E0-E4 definitions), latest_proof (OpenTimestamps snapshot). due_forecasts and list_due return at most 10 entries by default (limit up to 50) with total and truncated; narrow the window or use search_claims to go further. Public pages and MCP-only verified entries are included; internal (paywalled) entries and the speculative Futures essays are not. Signetex grades evidence and issues no true/false verdicts. Do not treat a grade as a verdict. Always cite the canonical entry URL returned with each result. Each full entry has quote_type: verbatim_text (wording as published) or table_row (a row copied from a published table such as FOMC SEP Table 1; data, not a spoken statement), with quote_note. Terms: quote with attribution \"Source: Signetex, signetex.ch, <entry ID>\". Individual entries are CC BY-NC 4.0. Individual queries are free within rate limits, but the database as a whole (collection, selection, structure, history, bulk JSON and aggregate MCP output) is not licensed under Creative Commons; systematic extraction, bulk copying, mirroring or substantial reuse requires a written licence from Signetex / Hotel Phoenix AG for any purpose, including non-commercial use, AI training or building another database. (${TERMS_URL}). Not investment advice; no warranty.`;
 const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const DEFAULT_PROTOCOL = "2025-03-26";
 const CACHE_TTL_SECONDS = 3600;
@@ -93,40 +93,49 @@ const AREA_IN = {
   unternehmensversprechen: "corporate-promises",
 };
 
+const AREA_ENUM = ["machine-intelligence", "human-impact", "politics-economy", "corporate-promises"];
+const AREA_HELP = "machine-intelligence (the AI itself; IDs SGX-AI-), human-impact (AI and humans; SGX-HU-), politics-economy (forecasts by governments, central banks, politicians and economists; SGX-PE-) or corporate-promises (company and CEO statements; SGX-CO-)";
+
 const TOOLS = [
   {
     name: "search_claims",
     description:
-      "Search the Signetex register of verified claims (public pages and MCP-only entries) across machine-intelligence, human-impact, politics-economy and corporate-promises. Internal or paywalled corporate entries are not included, nor are the speculative Futures essays. Returns matching entries with canonical URLs. Signetex grades evidence and issues no true/false verdicts.",
+      "START HERE. Keyword search and filtering over the whole Signetex register of verified claims (public pages and MCP-only entries; findings, forecasts and possibilities) across machine-intelligence, human-impact, politics-economy and corporate-promises. Results are ranked and each carries id, claim, speaker, organisation, date, area, kind, evidence grade, outcome, due date and canonical URL; pass an id to get_entry for the full record. For forecasts on one topic grouped by source use compare_forecasts; for what is due when use due_forecasts or list_due. Internal or paywalled corporate entries are not included, nor are the speculative Futures essays. Signetex grades evidence and issues no true/false verdicts.",
     inputSchema: {
       type: "object",
       properties: {
         query: {
           type: "string",
-          description: "Free-text search over English and German claim text, verbatim quote, speaker, organisation, company, ticker, topic and ID. Several words are matched individually (case and accents ignored) and results are ranked; common names and abbreviations are understood, for example SNB, Fed/FOMC, ECB/EZB, IMF, Take-Two/TTWO, GTA 6, Nvidia/NVDA, Altman. Optional if filters are set.",
+          description: "Free-text search over English and German claim text, verbatim quote, speaker, organisation, company, ticker, topic and ID. Several words are matched individually (case and accents ignored) and results are ranked; common names and abbreviations are understood, for example SNB, Fed/FOMC, ECB/EZB, IMF, Take-Two/TTWO, GTA 6, Nvidia/NVDA, Altman. Examples: \"inflation 2027\", \"Altman AGI\", \"SNB\". Optional if filters are set.",
+          examples: ["inflation 2027", "Altman AGI", "SNB"],
         },
         area: {
           type: "string",
-          enum: ["machine-intelligence", "human-impact", "politics-economy", "corporate-promises"],
-          description: "Register area: machine-intelligence (the AI itself), human-impact (AI and humans) politics-economy (forecasts by governments, central banks, politicians and economists) or corporate-promises (company and CEO statements).",
+          enum: AREA_ENUM,
+          description: "Register area: " + AREA_HELP + ". Omit to search all areas.",
+          examples: ["politics-economy"],
         },
         kind: {
           type: "string",
-          description: "Entry kind: finding, forecast or possibility (also accepts the stored values befund, prognose, moeglichkeit).",
+          enum: ["finding", "forecast", "possibility"],
+          description: "Entry kind: finding (a documented fact or result), forecast (a prediction with a due date) or possibility. The stored German values befund, prognose and moeglichkeit are also accepted.",
         },
         grade: {
           type: "string",
-          description: "Evidence grade: E0, E1, E2, E3 or E4.",
+          enum: ["E0", "E1", "E2", "E3", "E4"],
+          description: "Evidence grade filter, E0 to E4 (definitions: evidence_grades). A grade describes the quality of the evidence, not whether a claim is true.",
         },
         outcome: {
           type: "string",
-          description: "Forecast outcome: open, met, partial, not_met, unclear (German stored values also accepted).",
+          enum: ["open", "met", "partial", "not_met", "unclear"],
+          description: "Forecast outcome filter: open, met, partial, not_met or unclear (German stored values also accepted). Only forecasts have an outcome.",
         },
         limit: {
           type: "integer",
           description: "Maximum number of results to return (default 10, max 50).",
           minimum: 1,
           maximum: 50,
+          examples: [10],
         },
       },
       additionalProperties: false,
@@ -135,13 +144,14 @@ const TOOLS = [
   {
     name: "get_entry",
     description:
-      "Get one register entry by its stable ID (for example SGX-AI-000031 or SGX-HU-000016), including sources, counter-evidence, grade rationale and history, with the canonical page URL. Signetex grades evidence and issues no true/false verdicts.",
+      "Get ONE register entry by its stable ID, with the full record: verbatim quote, sources, counter-evidence, grade rationale, forecast criterion and outcome, history, and the canonical page URL. Get IDs from search_claims, compare_forecasts, due_forecasts or list_due. IDs look like SGX-AI-000031, SGX-HU-000016, SGX-PE-000056 or SGX-CO-000018 (case-insensitive); unknown or internal IDs return an error. Signetex grades evidence and issues no true/false verdicts.",
     inputSchema: {
       type: "object",
       properties: {
         id: {
           type: "string",
-          description: "Stable Signetex entry ID, for example SGX-AI-000031.",
+          description: "Stable Signetex entry ID: SGX-, area code (AI, HU, PE or CO), dash, six digits. Example: SGX-AI-000031.",
+          examples: ["SGX-AI-000031", "SGX-PE-000056"],
         },
       },
       required: ["id"],
@@ -151,15 +161,23 @@ const TOOLS = [
   {
     name: "due_forecasts",
     description:
-      "List register forecasts whose due date falls within the given number of days (including those already due and still open). Futures essays are not included. Signetex grades evidence and issues no true/false verdicts.",
+      "RELATIVE window from today: forecasts that are still OPEN and whose due date is on or before today plus within_days (overdue open forecasts are included), oldest due date first. Use it for \"what is due soon or overdue right now\". For a fixed calendar range, or to include forecasts that already closed, use list_due instead. Returns at most `limit` entries (default 10, max 50) with total (all matches), count (returned) and truncated; if truncated, narrow within_days or use list_due. Futures essays are not included. Signetex grades evidence and issues no true/false verdicts.",
     inputSchema: {
       type: "object",
       properties: {
         within_days: {
           type: "integer",
-          description: "Include forecasts due on or before today plus this many days (default 365, max 3650). Already-due open forecasts are included.",
+          description: "Include open forecasts due on or before today plus this many days (default 365, max 3650). 0 means due today or earlier. Already-due open forecasts are always included.",
           minimum: 0,
           maximum: 3650,
+          examples: [90, 365],
+        },
+        limit: {
+          type: "integer",
+          description: "Maximum number of forecasts to return (default 10, max 50). The response reports total and truncated.",
+          minimum: 1,
+          maximum: 50,
+          examples: [10],
         },
       },
       additionalProperties: false,
@@ -168,35 +186,37 @@ const TOOLS = [
   {
     name: "register_stats",
     description:
-      "Headline counts for the published register: totals, areas, grades, forecast outcomes. A hit rate is only included once at least 30 forecasts have closed, as on the public site. Only forecasts whose criterion was fixed before the outcome count; back-captured entries with criterion_timing retrospective are reported separately as retrospective_accuracy, never as a hit rate. Signetex grades evidence and issues no true/false verdicts.",
+      "Headline counts for the published register: how many entries are available via MCP (public and MCP-only), counts per area, evidence grades and forecast outcomes. A good first call to see what the register holds right now. A hit rate is only included once at least 30 forecasts have closed, as on the public site. Only forecasts whose criterion was fixed before the outcome count; back-captured entries with criterion_timing retrospective are reported separately as retrospective_accuracy, never as a hit rate. Takes no arguments. Signetex grades evidence and issues no true/false verdicts.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "evidence_grades",
     description:
-      "Return the published E0–E4 evidence-grade definitions from the Signetex method page, not a true/false scale.",
+      "Return the published E0–E4 evidence-grade definitions from the Signetex method page, not a true/false scale. Use it to interpret the grade field in search results and entries. Takes no arguments.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "latest_proof",
     description:
-      "Return the latest published OpenTimestamps proof snapshot of the register (root hash, status, manifest URLs).",
+      "Return the latest published OpenTimestamps proof snapshot of the register (date, root hash, status, entry count, manifest URLs) so that the integrity of published entries can be verified independently. Takes no arguments.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "track_record",
     description:
-      "Return the closed-forecast record of a speaker or institution: counts of met, partial and not met, and a hit rate per register area. Hit rates count only forecasts whose criterion was fixed before the outcome; retrospective (back-captured) entries are counted separately under retrospective. Uses public and MCP-only entries, never internal ones. Signetex grades evidence and issues no true/false verdicts.",
+      "Closed-forecast record of ONE speaker or institution: counts of met, partial and not met, and a hit rate per register area. Pass speaker or institution (or both). Hit rates count only forecasts whose criterion was fixed before the outcome; retrospective (back-captured) entries are counted separately under retrospective. Uses public and MCP-only entries, never internal ones. To see forecasts by many sources on one topic use compare_forecasts. Signetex grades evidence and issues no true/false verdicts.",
     inputSchema: {
       type: "object",
       properties: {
         speaker: {
           type: "string",
-          description: "Name of the person or official speaker to match (case- and accent-insensitive; partial names, surnames and common short forms allowed, for example Altman or Powell).",
+          description: "Name of the person or official speaker to match (case- and accent-insensitive; partial names, surnames and common short forms allowed). Examples: \"Altman\", \"Powell\", \"Sam Altman\".",
+          examples: ["Altman", "Powell"],
         },
         institution: {
           type: "string",
-          description: "Name of the institution or organisation to match (case- and accent-insensitive, partial match allowed; common abbreviations understood, for example SNB, Fed/FOMC, ECB/EZB, IMF, TTWO, NVDA). Alias: organisation.",
+          description: "Name of the institution or organisation to match (case- and accent-insensitive, partial match allowed; common abbreviations understood, for example SNB, Fed/FOMC, ECB/EZB, IMF, TTWO, NVDA). Alias: organisation. Examples: \"IMF\", \"SNB\", \"OpenAI\".",
+          examples: ["IMF", "SNB"],
         },
       },
       additionalProperties: false,
@@ -205,17 +225,26 @@ const TOOLS = [
   {
     name: "list_due",
     description:
-      "List forecasts whose due date falls in the inclusive window from…to (YYYY-MM-DD). Returns public and MCP-only entries, including already closed ones in that window. Signetex grades evidence and issues no true/false verdicts.",
+      "ABSOLUTE calendar window: all forecasts whose due date falls between from and to (YYYY-MM-DD, both inclusive), whatever their outcome (open and already closed), ordered by due date then ID. Use it for \"what falls due in Q1 2027\" or to review a past period. For \"what is open and due soon or overdue relative to today\" use due_forecasts. Returns at most `limit` entries (default 10, max 50) with total (all matches), count (returned) and truncated; if truncated, narrow the window. Signetex grades evidence and issues no true/false verdicts.",
     inputSchema: {
       type: "object",
       properties: {
         from: {
           type: "string",
-          description: "Start of the due-date window, inclusive, YYYY-MM-DD.",
+          description: "Start of the due-date window, inclusive, YYYY-MM-DD. Example: 2027-01-01.",
+          examples: ["2027-01-01"],
         },
         to: {
           type: "string",
-          description: "End of the due-date window, inclusive, YYYY-MM-DD.",
+          description: "End of the due-date window, inclusive, YYYY-MM-DD, on or after from. Example: 2027-03-31.",
+          examples: ["2027-03-31"],
+        },
+        limit: {
+          type: "integer",
+          description: "Maximum number of forecasts to return (default 10, max 50). The response reports total and truncated.",
+          minimum: 1,
+          maximum: 50,
+          examples: [10],
         },
       },
       required: ["from", "to"],
@@ -225,24 +254,27 @@ const TOOLS = [
   {
     name: "compare_forecasts",
     description:
-      "Show forecasts by different sources on one topic, drawn from public and MCP-only entries. Signetex grades evidence and issues no true/false verdicts.",
+      "Forecasts ONLY (never findings) on one topic from different sources, grouped by organisation so you can see side by side what the IMF, central banks, companies and others predicted, with due dates and outcomes. Drawn from public and MCP-only entries. For a general keyword search across all entry kinds use search_claims; for one speaker's or institution's hit record use track_record. Signetex grades evidence and issues no true/false verdicts.",
     inputSchema: {
       type: "object",
       properties: {
         topic: {
           type: "string",
           description: "Topic or free-text query, for example inflation, GDP, AGI, deliveries, or several words such as \"SNB inflation\" (matched word by word, ranked).",
+          examples: ["inflation", "GDP", "SNB inflation"],
         },
         area: {
           type: "string",
-          enum: ["machine-intelligence", "human-impact", "politics-economy", "corporate-promises"],
-          description: "Optional register area filter.",
+          enum: AREA_ENUM,
+          description: "Optional register area filter: " + AREA_HELP + ".",
+          examples: ["politics-economy"],
         },
         limit: {
           type: "integer",
           description: "Maximum number of forecasts to return (default 20, max 50).",
           minimum: 1,
           maximum: 50,
+          examples: [20],
         },
       },
       required: ["topic"],
@@ -252,10 +284,28 @@ const TOOLS = [
 ];
 
 
+// MCP tool annotations: every tool only reads the published register (no writes, no side effects, same input gives same result for the same data, no open-world access).
+const TOOL_TITLES = {
+  search_claims: "Search claims",
+  get_entry: "Get register entry",
+  due_forecasts: "Open forecasts due soon",
+  register_stats: "Register statistics",
+  evidence_grades: "Evidence grade definitions",
+  latest_proof: "Latest timestamp proof",
+  track_record: "Speaker or institution track record",
+  list_due: "Forecasts due in a date window",
+  compare_forecasts: "Compare forecasts on a topic",
+};
+for (const tool of TOOLS) {
+  tool.title = TOOL_TITLES[tool.name] || tool.name;
+  tool.annotations = { title: tool.title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+}
+
+
 // ---- Discovery (read-only metadata; no claims beyond what the server does) ----
 const CANONICAL_MCP_URL = "https://mcp.signetex.ch/mcp";
 const REGISTRY_NAME = "ch.signetex/register";
-const CARD_DESCRIPTION = "Public register of claims and forecasts with E0-E4 evidence grades and outcomes; no verdicts.";
+const CARD_DESCRIPTION = "Public register of claims and forecasts in four areas (machine-intelligence, human-impact, politics-economy, corporate-promises) with E0-E4 evidence grades and outcomes; no true/false verdicts.";
 const CARD_PATHS = ["/mcp/server-card", "/server-card", "/.well-known/mcp/server-card.json"];
 
 function serverCard() {
@@ -713,6 +763,10 @@ async function handleMcpPost(request, ctx) {
   } catch {
     return jsonrpcError(null, -32700, "Parse error", 400);
   }
+  // A valid JSON value that is not an object or a non-empty batch (a bare string, number, boolean, null or []) is an Invalid Request, not a server error.
+  if (body === null || typeof body !== "object" || (Array.isArray(body) && body.length === 0)) {
+    return jsonrpcError(null, -32600, "Invalid Request: send a JSON-RPC 2.0 object or a non-empty batch array.", 400);
+  }
   const messages = Array.isArray(body) ? body : [body];
   const results = [];
   for (const msg of messages) {
@@ -739,7 +793,8 @@ async function handleMcpPost(request, ctx) {
 
 async function handleMessage(msg, ctx) {
   if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") {
-    return { jsonrpc: "2.0", id: msg && "id" in msg ? msg.id : null, error: { code: -32600, message: "Invalid Request" } };
+    const rid = msg && typeof msg === "object" && "id" in msg ? msg.id : null;
+    return { jsonrpc: "2.0", id: rid, error: { code: -32600, message: "Invalid Request" } };
   }
   const id = "id" in msg ? msg.id : undefined;
   const method = msg.method;
@@ -900,10 +955,30 @@ async function toolGetEntry(args, ctx) {
   };
 }
 
+const DUE_DEFAULT_LIMIT = 10;
+const DUE_MAX_LIMIT = 50;
+
+function dueLimit(v) {
+  let limit = Number(v);
+  if (!Number.isFinite(limit) || limit <= 0) limit = DUE_DEFAULT_LIMIT;
+  return Math.min(DUE_MAX_LIMIT, Math.floor(limit));
+}
+
+function dueWindowFields(all, limit, narrowHint) {
+  const truncated = all.length > limit;
+  const shown = all.slice(0, limit);
+  const fields = { total: all.length, count: shown.length, limit, truncated, forecasts: shown };
+  if (truncated) {
+    fields.hint = `Showing the first ${shown.length} of ${all.length} (ordered by due date). ${narrowHint} Raise limit up to ${DUE_MAX_LIMIT}, or use search_claims with kind=forecast and filters.`;
+  }
+  return fields;
+}
+
 async function toolDue(args, ctx) {
   let within = Number(args.within_days);
   if (!Number.isFinite(within) || within < 0) within = 365;
   within = Math.min(3650, Math.floor(within));
+  const limit = dueLimit(args.limit);
   const today = utcDateString(new Date());
   const horizon = addDays(today, within);
   const entries = await loadIndex(ctx);
@@ -922,13 +997,13 @@ async function toolDue(args, ctx) {
     });
   }
   due.sort((a, b) => String(a.due).localeCompare(String(b.due)));
+  const fields = dueWindowFields(due, limit, "Lower within_days or use list_due with a from/to window.");
   return {
     note: VERDICT_NOTE,
     as_of: today,
     within_days: within,
     horizon,
-    count: due.length,
-    forecasts: due,
+    ...fields,
   };
 }
 
@@ -945,6 +1020,7 @@ async function toolListDue(args, ctx) {
     err.expose = true;
     throw err;
   }
+  const limit = dueLimit(args.limit);
   const entries = await loadIndex(ctx);
   const due = [];
   for (const entry of entries) {
@@ -958,12 +1034,12 @@ async function toolListDue(args, ctx) {
     });
   }
   due.sort((a, b) => String(a.due).localeCompare(String(b.due)) || String(a.id).localeCompare(String(b.id)));
+  const fields = dueWindowFields(due, limit, "Narrow the from/to window.");
   return {
     note: VERDICT_NOTE,
     from,
     to,
-    count: due.length,
-    forecasts: due,
+    ...fields,
   };
 }
 
