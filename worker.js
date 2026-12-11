@@ -8,7 +8,7 @@
  */
 const SITE = "https://signetex.ch";
 // DATA_REV only changes the cache key of the three index files so a new data release is read at once.
-const DATA_REV = "2026-12-06x1";
+const DATA_REV = "2026-12-11x1";
 const INDEX_URL = `${SITE}/data/index.json?rev=${DATA_REV}`;
 const MCP_INDEX_URL = `${SITE}/data/mcp/index.json?rev=${DATA_REV}`;
 const DASHBOARD_URL = `${SITE}/data/dashboard.json?rev=${DATA_REV}`;
@@ -19,7 +19,7 @@ const MCP_ENTRY_URL = (id) => `${SITE}/data/mcp/entries/${encodeURIComponent(id)
 const ENTRY_PAGE = (id) => `${SITE}/en/entry/${encodeURIComponent(id)}.html`;
 
 const SERVER_NAME = "signetex";
-const SERVER_VERSION = "1.7.58";
+const SERVER_VERSION = "1.7.61";
 const MISSION =
   "Signetex is the most reliable public record of what was claimed and what became of it. We record who said what, when and where, verbatim and with sources, and check it later against a criterion fixed in advance. History captured after its outcome was known is marked criterion_timing: retrospective (criterion applied retrospectively, not pre-registered) and is excluded from every hit rate. We do not decide what is true; we show the evidence, the evidence grade (E0–E4) and the outcome. Independent, timestamped, open to humans and machines.";
 const TERMS_URL = `${SITE}/en/terms.html`;
